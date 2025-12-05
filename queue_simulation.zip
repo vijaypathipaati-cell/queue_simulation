@@ -1,0 +1,242 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <cstring>
+#include <limits>
+
+using namespace std;
+
+/* ------------------- FILE NAMES ------------------- */
+const string CREDENTIAL_FILE = "credentials.txt";
+const string SERVED_FILE = "served_customers.txt";
+
+/* ------------------- QUEUE SETTINGS ------------------- */
+const int MAX = 50;   // maximum customers in queue
+
+/* ------------------- STRUCTURE ------------------- */
+struct Customer
+{
+    int token;
+    string name;
+    string service;  // e.g., "Deposit", "Withdrawal"
+};
+
+/* ------------------- QUEUE CLASS (ARRAY IMPLEMENTATION) ------------------- */
+class CustomerQueue
+{
+private:
+    Customer arr[MAX];
+    int front;
+    int rear;
+    int nextToken;
+
+public:
+    CustomerQueue()
+    {
+        front = -1;
+        rear = -1;
+        nextToken = 1;
+    }
+
+    bool isFull()
+    {
+        return (front == 0 && rear == MAX - 1) || (front == rear + 1);
+    }
+
+    bool isEmpty()
+    {
+        return (front == -1);
+    }
+
+    void enqueueCustomer()
+    {
+        if (isFull())
+        {
+            cout << "\nQueue is FULL! Cannot add more customers.\n";
+            return;
+        }
+
+        Customer c;
+        c.token = nextToken++;
+
+        cout << "\nEnter Customer Name: ";
+        cin.ignore(numeric_limits<streamsize>::max(), '\n'); // clear buffer
+        getline(cin, c.name);
+
+        cout << "Enter Service Type (Deposit/Withdrawal/Enquiry etc.): ";
+        getline(cin, c.service);
+
+        if (front == -1)
+            front = 0;
+
+        rear = (rear + 1) % MAX;
+        arr[rear] = c;
+
+        cout << "\nCustomer Added to Queue.\n";
+        cout << "Assigned Token Number: " << c.token << "\n";
+    }
+
+    void serveCustomer()
+    {
+        if (isEmpty())
+        {
+            cout << "\nNo customers in the queue.\n";
+            return;
+        }
+
+        Customer c = arr[front];
+
+        // move front in circular manner
+        if (front == rear)
+        {
+            front = rear = -1;  // queue becomes empty
+        }
+        else
+        {
+            front = (front + 1) % MAX;
+        }
+
+        cout << "\nServing Customer:\n";
+        cout << "Token: " << c.token
+             << " | Name: " << c.name
+             << " | Service: " << c.service << "\n";
+
+        // log served customer in file
+        ofstream file(SERVED_FILE, ios::app);
+        if (file)
+        {
+            file << "Token: " << c.token
+                 << " | Name: " << c.name
+                 << " | Service: " << c.service << "\n";
+        }
+    }
+
+    void displayQueue()
+    {
+        if (isEmpty())
+        {
+            cout << "\nNo customers in the queue.\n";
+            return;
+        }
+
+        cout << "\n----- CURRENT QUEUE (Front to Rear) -----\n";
+
+        int i = front;
+        while (true)
+        {
+            cout << "Token: " << arr[i].token
+                 << " | Name: " << arr[i].name
+                 << " | Service: " << arr[i].service << "\n";
+
+            if (i == rear)
+                break;
+
+            i = (i + 1) % MAX;
+        }
+    }
+
+    void peekCustomer()
+    {
+        if (isEmpty())
+        {
+            cout << "\nNo customers in the queue.\n";
+            return;
+        }
+
+        Customer c = arr[front];
+        cout << "\nNext Customer to be Served:\n";
+        cout << "Token: " << c.token
+             << " | Name: " << c.name
+             << " | Service: " << c.service << "\n";
+    }
+};
+
+/* ------------------- LOGIN SYSTEM (SIMILAR TO YOUR SRMS) ------------------- */
+bool loginSystem()
+{
+    ifstream infile(CREDENTIAL_FILE);
+
+    // If credential file does not exist â?? create one
+    if (!infile)
+    {
+        ofstream outfile(CREDENTIAL_FILE);
+        outfile << "admin admin123\n";
+        outfile.close();
+
+        cout << "\nLogin file not found â?? created default credentials.\n";
+        cout << "Default Username: admin\n";
+        cout << "Default Password: admin123\n\n";
+
+        infile.open(CREDENTIAL_FILE);
+    }
+
+    string savedUser, savedPass;
+    infile >> savedUser >> savedPass;
+    infile.close();
+
+    string user, pass;
+    cout << "\n======== LOGIN SCREEN ========\n";
+    cout << "Username: ";
+    cin >> user;
+    cout << "Password: ";
+    cin >> pass;
+
+    if (user == savedUser && pass == savedPass)
+    {
+        cout << "\nLogin Successful!\n";
+        return true;
+    }
+    else
+    {
+        cout << "\nInvalid Username or Password!\n";
+        return false;
+    }
+}
+
+/* ------------------- MAIN FUNCTION ------------------- */
+int main()
+{
+    if (!loginSystem())
+    {
+        cout << "\nLogin Failed. Exiting...\n";
+        return 0;
+    }
+
+    CustomerQueue q;
+    int choice;
+
+    do
+    {
+        cout << "\n===== BANK QUEUE SIMULATION (C++) =====\n";
+        cout << "1. New Customer Enters Queue (Enqueue)\n";
+        cout << "2. Serve Next Customer (Dequeue)\n";
+        cout << "3. Display Waiting Customers\n";
+        cout << "4. Show Next Customer to be Served (Front)\n";
+        cout << "5. Exit\n";
+        cout << "Enter choice: ";
+        cin >> choice;
+
+        switch (choice)
+        {
+        case 1:
+            q.enqueueCustomer();
+            break;
+        case 2:
+            q.serveCustomer();
+            break;
+        case 3:
+            q.displayQueue();
+            break;
+        case 4:
+            q.peekCustomer();
+            break;
+        case 5:
+            cout << "\nExiting Queue Simulation...\n";
+            break;
+        default:
+            cout << "\nInvalid Choice! Try Again.\n";
+        }
+    } while (choice != 5);
+
+    return 0;
+}
